@@ -11,6 +11,8 @@ import {
   MessageSquare,
   Loader2,
   ChevronLeft,
+  PanelLeftClose,
+  PanelLeftOpen,
   X,
   BookOpen,
   User,
@@ -73,6 +75,7 @@ export default function ChatPage() {
   const [showNewChat, setShowNewChat] = useState(false);
   const [newChatTitle, setNewChatTitle] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [input, setInput] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -279,9 +282,9 @@ export default function ChatPage() {
       <div className="flex flex-1 overflow-hidden relative">
         {/* Chat history & document scope sidebar */}
         <aside
-          className={`fixed lg:static inset-y-0 left-0 z-40 w-80 bg-[#0B1233] border-r border-[rgba(148,163,184,0.16)] flex flex-col transition-transform duration-200 ${
-            sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
-          }`}
+          className={`fixed lg:static inset-y-0 left-0 z-40 bg-[#0B1233] border-[rgba(148,163,184,0.16)] flex flex-col transition-all duration-200 ${
+            sidebarOpen ? "translate-x-0 w-80 border-r" : "-translate-x-full w-80 border-r lg:translate-x-0"
+          } ${desktopSidebarOpen ? "lg:w-80 lg:border-r" : "lg:w-0 lg:overflow-hidden lg:border-r-0"}`}
         >
           <div className="p-4 border-b border-[rgba(148,163,184,0.16)] flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-[#F8FAFF] uppercase tracking-wider">
@@ -295,6 +298,15 @@ export default function ChatPage() {
                 className="p-1.5 rounded-lg text-[#AAB5D1] hover:text-[#F8FAFF] hover:bg-[#17234A] transition-colors"
               >
                 <Plus className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setDesktopSidebarOpen(false)}
+                className="hidden lg:inline-flex p-1.5 rounded-lg text-[#AAB5D1] hover:text-[#F8FAFF] hover:bg-[#17234A]"
+                aria-label="Close conversations sidebar"
+                title="Close conversations sidebar"
+              >
+                <PanelLeftClose className="w-4 h-4" />
               </button>
               <button
                 type="button"
@@ -416,6 +428,17 @@ export default function ChatPage() {
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
+              {!desktopSidebarOpen && (
+                <button
+                  type="button"
+                  onClick={() => setDesktopSidebarOpen(true)}
+                  aria-label="Open conversations sidebar"
+                  className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#101A3D] text-[#AAB5D1] border border-[rgba(148,163,184,0.16)] hover:text-[#F8FAFF] hover:bg-[#17234A] transition-colors"
+                >
+                  <PanelLeftOpen className="w-3.5 h-3.5 text-[#168BFF]" />
+                  History
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {

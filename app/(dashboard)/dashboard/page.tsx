@@ -13,6 +13,10 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { KnowledgeConstellation } from "@/components/three/knowledge-constellation";
+import { SpotlightCard } from "@/components/react-bits/spotlight-card";
+import { ShinyText } from "@/components/react-bits/shiny-text";
+import { AnimatedContent } from "@/components/react-bits/animated-content";
 
 interface Document {
   id: string;
@@ -103,7 +107,7 @@ export default function DashboardPage() {
   return (
     <div className="space-y-8">
       {/* Welcome Banner */}
-      <section className="relative overflow-hidden rounded-2xl bg-[#101A3D] border border-[rgba(148,163,184,0.16)] p-6 sm:p-7">
+      <section className="relative overflow-hidden rounded-2xl bg-[#101A3D] border border-[rgba(148,163,184,0.16)] p-6 sm:p-7 shadow-[0_18px_42px_-24px_rgba(22,139,255,0.35)]">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full opacity-25 blur-3xl"
@@ -111,11 +115,17 @@ export default function DashboardPage() {
             background: "linear-gradient(135deg, #168BFF 0%, #744BFF 100%)",
           }}
         />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none hidden md:block absolute right-6 top-1/2 -translate-y-1/2 w-44 h-44 opacity-55"
+        >
+          <KnowledgeConstellation variant="ambient" className="w-full h-full" />
+        </div>
         <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#168BFF] mb-2">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>ScholarFlow Workspace</span>
+              <ShinyText>ScholarFlow Workspace</ShinyText>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-[#F8FAFF] tracking-tight">
               Welcome back
@@ -127,7 +137,7 @@ export default function DashboardPage() {
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/documents"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium text-[#F8FAFF] bg-[#17234A] border border-[rgba(148,163,184,0.2)] hover:border-[#247BFF]/50 transition-colors"
+              className="sf-pressable inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium text-[#F8FAFF] bg-[#17234A] border border-[rgba(148,163,184,0.2)] hover:border-[#247BFF]/50 transition-colors"
             >
               <Plus className="w-4 h-4 text-[#168BFF]" />
               Upload PDF
@@ -145,61 +155,77 @@ export default function DashboardPage() {
 
       {/* Stat Cards */}
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-        <Link href="/documents" className="sf-card-interactive p-6 block">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-[#AAB5D1]">Total Documents</p>
-              <p className="text-3xl font-bold text-[#F8FAFF] mt-1">
-                {stats?.totalDocuments ?? 0}
-              </p>
-            </div>
-            <div className="w-12 h-12 bg-[#247BFF]/15 border border-[#247BFF]/30 rounded-xl flex items-center justify-center">
-              <FileText className="w-6 h-6 text-[#247BFF]" />
-            </div>
-          </div>
-        </Link>
+        <AnimatedContent delay={0} distance={12}>
+          <Link href="/documents" className="block sf-pressable">
+            <SpotlightCard spotlightColor="rgba(36, 123, 255, 0.18)" className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-[#AAB5D1]">Total Documents</p>
+                  <p className="text-3xl font-bold text-[#F8FAFF] mt-1">
+                    {stats?.totalDocuments ?? 0}
+                  </p>
+                </div>
+                <div className="w-12 h-12 bg-[#247BFF]/15 border border-[#247BFF]/30 rounded-xl flex items-center justify-center">
+                  <FileText className="w-6 h-6 text-[#247BFF]" />
+                </div>
+              </div>
+            </SpotlightCard>
+          </Link>
+        </AnimatedContent>
 
-        <Link href="/chat" className="sf-card-interactive p-6 block">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-[#AAB5D1]">AI Conversations</p>
-              <p className="text-3xl font-bold text-[#F8FAFF] mt-1">
-                {stats?.recentConversations.length ?? 0}
-              </p>
-            </div>
-            <div className="w-12 h-12 bg-[#168BFF]/15 border border-[#168BFF]/30 rounded-xl flex items-center justify-center">
-              <MessageSquare className="w-6 h-6 text-[#168BFF]" />
-            </div>
-          </div>
-        </Link>
+        <AnimatedContent delay={50} distance={12}>
+          <Link href="/chat" className="block sf-pressable">
+            <SpotlightCard spotlightColor="rgba(22, 139, 255, 0.18)" className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-[#AAB5D1]">AI Conversations</p>
+                  <p className="text-3xl font-bold text-[#F8FAFF] mt-1">
+                    {stats?.recentConversations.length ?? 0}
+                  </p>
+                </div>
+                <div className="w-12 h-12 bg-[#168BFF]/15 border border-[#168BFF]/30 rounded-xl flex items-center justify-center">
+                  <MessageSquare className="w-6 h-6 text-[#168BFF]" />
+                </div>
+              </div>
+            </SpotlightCard>
+          </Link>
+        </AnimatedContent>
 
-        <Link href="/summaries" className="sf-card-interactive p-6 block">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-[#AAB5D1]">Study Notes</p>
-              <p className="text-3xl font-bold text-[#F8FAFF] mt-1">
-                {stats?.recentQuizzes.length ?? 0}
-              </p>
-            </div>
-            <div className="w-12 h-12 bg-[#247BFF]/15 border border-[#744BFF]/30 rounded-xl flex items-center justify-center">
-              <FileStack className="w-6 h-6 text-[#168BFF]" />
-            </div>
-          </div>
-        </Link>
+        <AnimatedContent delay={100} distance={12}>
+          <Link href="/summaries" className="block sf-pressable">
+            <SpotlightCard spotlightColor="rgba(116, 75, 255, 0.18)" className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-[#AAB5D1]">Study Notes</p>
+                  <p className="text-3xl font-bold text-[#F8FAFF] mt-1">
+                    {stats?.recentQuizzes.length ?? 0}
+                  </p>
+                </div>
+                <div className="w-12 h-12 bg-[#247BFF]/15 border border-[#744BFF]/30 rounded-xl flex items-center justify-center">
+                  <FileStack className="w-6 h-6 text-[#168BFF]" />
+                </div>
+              </div>
+            </SpotlightCard>
+          </Link>
+        </AnimatedContent>
 
-        <Link href="/quizzes" className="sf-card-interactive p-6 block">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-[#AAB5D1]">Quizzes Created</p>
-              <p className="text-3xl font-bold text-[#F8FAFF] mt-1">
-                {stats?.recentQuizzes.length ?? 0}
-              </p>
-            </div>
-            <div className="w-12 h-12 bg-[#744BFF]/15 border border-[#744BFF]/30 rounded-xl flex items-center justify-center">
-              <HelpCircle className="w-6 h-6 text-[#744BFF]" />
-            </div>
-          </div>
-        </Link>
+        <AnimatedContent delay={150} distance={12}>
+          <Link href="/quizzes" className="block sf-pressable">
+            <SpotlightCard spotlightColor="rgba(116, 75, 255, 0.2)" className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-[#AAB5D1]">Quizzes Created</p>
+                  <p className="text-3xl font-bold text-[#F8FAFF] mt-1">
+                    {stats?.recentQuizzes.length ?? 0}
+                  </p>
+                </div>
+                <div className="w-12 h-12 bg-[#744BFF]/15 border border-[#744BFF]/30 rounded-xl flex items-center justify-center">
+                  <HelpCircle className="w-6 h-6 text-[#744BFF]" />
+                </div>
+              </div>
+            </SpotlightCard>
+          </Link>
+        </AnimatedContent>
       </div>
 
       {/* Recent Documents & Conversations */}

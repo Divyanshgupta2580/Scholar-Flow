@@ -30,6 +30,7 @@
     "react-dom": "^19.3.1",
     "sonner": "^2.0.8",
     "tailwind-merge": "^2.5.5",
+    "three": "^0.187.0",
     "unpdf": "^3.1.0",
     "zod": "^4.6.7"
   },
@@ -38,6 +39,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
     "drizzle-kit": "^0.31.11",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",

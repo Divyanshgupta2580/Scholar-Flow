@@ -53,6 +53,9 @@
   --border: rgba(148, 163, 184, 0.16);
   --input: rgba(148, 163, 184, 0.16);
   --ring: #247bff;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   color-scheme: dark;
 }
 
@@ -92,12 +95,17 @@
 
 .sf-gradient-brand-hover {
   background: linear-gradient(135deg, #168bff 0%, #247bff 48%, #744bff 100%);
-  transition: filter 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+  transition: filter 160ms var(--ease-out), transform 160ms var(--ease-out), box-shadow 200ms var(--ease-out);
 }
 
 .sf-gradient-brand-hover:hover:not(:disabled) {
   filter: brightness(1.08);
-  box-shadow: 0 8px 24px -8px rgba(36, 123, 255, 0.45);
+  box-shadow: 0 10px 28px -8px rgba(36, 123, 255, 0.5);
+}
+
+.sf-gradient-brand-hover:active:not(:disabled),
+.sf-pressable:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .sf-gradient-text {
@@ -117,10 +125,46 @@
   background-color: #101a3d;
   border: 1px solid rgba(148, 163, 184, 0.16);
   border-radius: 0.875rem;
-  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
+  transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out), transform 180ms var(--ease-out), box-shadow 200ms var(--ease-out);
 }
 
 .sf-card-interactive:hover {
   background-color: #17234a;
-  border-color: rgba(36, 123, 255, 0.4);
+  border-color: rgba(36, 123, 255, 0.42);
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px -14px rgba(22, 139, 255, 0.25);
+}
+
+@keyframes sf-shine {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: -100% 50%;
+  }
+}
+
+.sf-shiny-text {
+  background-image: linear-gradient(
+    120deg,
+    rgba(248, 250, 255, 0.72) 40%,
+    rgba(248, 250, 255, 1) 50%,
+    rgba(170, 181, 209, 0.72) 60%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: sf-shine 4.5s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-shiny-text {
+    animation: none;
+    background-image: none;
+    color: #f8faff;
+  }
+  .sf-card-interactive:hover {
+    transform: none;
+  }
 }
