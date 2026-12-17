@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { getDocumentById, getDocumentChunksByDocumentId, createSummary, getSummariesByUserId } from "@/lib/db/queries";
 import { generateSummaryFromChunks } from "@/lib/ai/summarization";
+import { isRateLimitError } from "@/lib/ai/providers";
 import { z } from "zod";
+
+export const maxDuration = 60;
 
 const createSummarySchema = z.object({
   documentId: z.string().uuid(),
@@ -79,6 +82,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ summary });
   } catch (error) {
     console.error("Create summary error:", error);
+    if (isRateLimitError(error)) {
+      return NextResponse.json(
+        { error: "Free AI rate limit reached. Please wait a moment and try again." },
+        { status: 429 }
+      );
+    }
     return NextResponse.json({ error: "Failed to create summary" }, { status: 500 });
   }
 }

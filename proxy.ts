@@ -23,7 +23,7 @@ const protectedPaths = [
 ];
 const authPaths = ["/login", "/register"];
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   const isProtected = protectedPaths.some((path) => pathname.startsWith(path));

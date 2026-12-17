@@ -20,7 +20,7 @@ ScholarFlow is an AI-powered academic knowledge assistant that helps students up
 - **Backend**: Next.js API Routes
 - **Database**: PostgreSQL with pgvector
 - **ORM**: Drizzle ORM
-- **AI**: Vercel AI SDK with AI Gateway
+- **AI**: Vercel AI SDK (`@ai-sdk/google`) with free-tier Google Gemini (`gemini-flash-lite-latest`) & `gemini-embedding-001` (1536 dims)
 - **Document Processing**: unpdf for PDF text extraction
 - **Authentication**: JWT with jose, bcrypt-ts for password hashing
 
@@ -31,7 +31,7 @@ ScholarFlow is an AI-powered academic knowledge assistant that helps students up
 - Node.js 20+ (tested on Node 26)
 - `pnpm` 11+
 - A [Neon](https://neon.tech/) PostgreSQL 18+ database (with `pgvector` extension) or local PostgreSQL 18+
-- A [Vercel AI Gateway](https://vercel.com/ai-gateway) API key (`AI_GATEWAY_API_KEY`)
+- A free-tier [Google Gemini API key](https://aistudio.google.com/apikey) (`GOOGLE_GENERATIVE_AI_API_KEY`, no credit card required)
 
 ### Installation & Local Setup
 
@@ -49,7 +49,7 @@ cp .env.example .env.local
 Set these required values in `.env.local` (never commit `.env.local`):
 ```env
 AUTH_SECRET=your-32-byte-base64-secret
-AI_GATEWAY_API_KEY=your-vercel-ai-gateway-key
+GOOGLE_GENERATIVE_AI_API_KEY=your-free-gemini-api-key
 POSTGRES_URL=postgresql://user:password@ep-xxx-pooler.region.aws.neon.tech/neondb?sslmode=require
 # Optional direct connection for Drizzle migrations:
 # POSTGRES_URL_NON_POOLING=postgresql://user:password@ep-xxx.region.aws.neon.tech/neondb?sslmode=require
@@ -81,7 +81,7 @@ pnpm build               # Production build verification
 ### Vercel Deployment
 
 1. Import the GitHub repository into Vercel (`framework: nextjs` via `vercel.json`).
-2. Add `AUTH_SECRET`, `AI_GATEWAY_API_KEY`, `POSTGRES_URL` (and optionally `POSTGRES_URL_NON_POOLING`) in Vercel **Environment Variables** (Production & Preview).
+2. Add `AUTH_SECRET`, `GOOGLE_GENERATIVE_AI_API_KEY`, `POSTGRES_URL` (and optionally `POSTGRES_URL_NON_POOLING`) in Vercel **Environment Variables** (Production & Preview).
 3. Run `pnpm db:migrate` against the target database before or during deployment.
 4. See [SCHOLARFLOW_PRODUCTION_DEPLOYMENT_GUIDE.md](SCHOLARFLOW_PRODUCTION_DEPLOYMENT_GUIDE.md) for the full checklist and troubleshooting.
 
@@ -188,10 +188,9 @@ CMD ["npm", "start"]
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `AUTH_SECRET` | Yes | JWT signing secret (32+ chars) |
-| `AI_GATEWAY_API_KEY` | Yes | Vercel AI Gateway API key |
-| `POSTGRES_URL` | Yes | PostgreSQL connection string |
-| `OPENAI_API_KEY` | No | Alternative to AI Gateway |
-| `GOOGLE_GENERATIVE_AI_API_KEY` | No | Alternative to AI Gateway |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | Yes | Free-tier Google Gemini API key |
+| `POSTGRES_URL` | Yes | Neon PostgreSQL pooled connection string |
+| `POSTGRES_URL_NON_POOLING` | No | Optional direct Neon URL for Drizzle migrations |
 
 ## License
 

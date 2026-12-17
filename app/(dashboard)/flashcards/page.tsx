@@ -301,7 +301,7 @@ export default function FlashcardsPage() {
       if (!currentCard) return;
 
       setSubmittingReview(true);
-      const idempotencyKey = `${sessionId}-${studyIndex}-${currentCard.id}`;
+      const idempotencyKey = `${sessionId.slice(0, 18)}-${studyIndex}-${currentCard.id.slice(0, 18)}`;
 
       try {
         const res = await fetch(`/api/flashcards/${currentCard.id}/review`, {

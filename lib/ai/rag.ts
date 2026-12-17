@@ -1,5 +1,9 @@
 import { stepCountIs, streamText, tool, embed } from "ai";
-import { getLanguageModel, getEmbeddingModel } from "./providers";
+import {
+  EMBEDDING_PROVIDER_OPTIONS,
+  getLanguageModel,
+  getEmbeddingModel,
+} from "./providers";
 import { searchSimilarChunks } from "@/lib/db/queries";
 import { SIMILARITY_THRESHOLD, MAX_CHUNKS_PER_QUERY } from "@/lib/constants";
 import { z } from "zod";
@@ -22,6 +26,7 @@ export async function retrieveRelevantChunks(
   const { embedding } = await embed({
     model: embeddingModel,
     value: query,
+    providerOptions: EMBEDDING_PROVIDER_OPTIONS,
   });
 
   const chunks = await searchSimilarChunks(embedding, userId, {
@@ -78,20 +83,21 @@ export const searchKnowledgeBase = (userId: string) =>
 export async function generateRAGResponse(
   messages: Array<{ role: "user" | "assistant" | "system"; content: string }>,
   userId: string,
-  documentId?: string
+  documentId?: string,
+  systemOverride?: string
 ) {
   const model = getLanguageModel();
 
-  const result = streamText({
-    model,
-    messages: messages.map((m) => ({
+  const chatMessages = messages
+    .filter((m): m is { role: "user" | "assistant"; content: string } =>
+      m.role === "user" || m.role === "assistant"
+    )
+    .map((m) => ({
       role: m.role,
       content: m.content,
-    })),
-    tools: {
-      searchKnowledgeBase: searchKnowledgeBase(userId),
-    },
-    system: `You are ScholarFlow, an academic knowledge assistant. You help students understand their uploaded documents.
+    }));
+
+  const defaultSystem = `You are ScholarFlow, an academic knowledge assistant. You help students understand their uploaded documents.
 
 When users ask questions about their documents:
 1. Use the searchKnowledgeBase tool to find relevant information
@@ -100,7 +106,15 @@ When users ask questions about their documents:
 4. If information is not found in the documents, clearly state that
 5. Be concise but thorough in your explanations
 
-Format your responses with clear citations like [Source 1: Document Title (Page 3)] after relevant statements.`,
+Format your responses with clear citations like [Source 1: Document Title (Page 3)] after relevant statements.`;
+
+  const result = streamText({
+    model,
+    messages: chatMessages,
+    tools: {
+      searchKnowledgeBase: searchKnowledgeBase(userId),
+    },
+    system: systemOverride ?? defaultSystem,
     stopWhen: stepCountIs(5),
   });
 

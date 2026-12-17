@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { createDocument, createDocumentChunks, updateDocument } from "@/lib/db/queries";
 import { processDocumentForRAG, validateFile } from "@/lib/ai/document-processing";
+import { isRateLimitError } from "@/lib/ai/providers";
+
+export const maxDuration = 60;
 
 export async function POST(request: Request) {
   try {
@@ -66,6 +69,12 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("Document upload error:", error);
+    if (isRateLimitError(error)) {
+      return NextResponse.json(
+        { error: "Free AI rate limit reached. Please wait a moment and try again." },
+        { status: 429 }
+      );
+    }
     return NextResponse.json({ error: "Upload failed" }, { status: 500 });
   }
 }

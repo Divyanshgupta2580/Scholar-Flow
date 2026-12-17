@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { loginUser } from "@/lib/auth";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const loginSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -20,6 +21,18 @@ export async function POST(request: Request) {
     }
 
     const { email, password } = validation.data;
+    const ip = getClientIp(request);
+    const rate = checkRateLimit(`login:${ip}:${email.toLowerCase()}`, {
+      limit: 10,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Too many login attempts. Please try again later." },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
+      );
+    }
+
     const result = await loginUser(email, password);
 
     if (!result.success || !result.user) {

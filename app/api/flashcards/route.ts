@@ -8,15 +8,18 @@ import {
   getFlashcardsByUserId,
 } from "@/lib/db/queries";
 import { generateFlashcardsFromChunks } from "@/lib/ai/flashcard-generation";
+import { isRateLimitError } from "@/lib/ai/providers";
 import { isCardDueNow, isCardDueToday } from "@/lib/spaced-repetition";
+
+export const maxDuration = 60;
 
 const createManualSchema = z.object({
   mode: z.literal("manual").optional(),
   question: z.string().trim().min(3, "Question must be at least 3 characters").max(2000),
   answer: z.string().trim().min(1, "Answer is required").max(2000),
-  explanation: z.string().trim().max(2000).optional(),
-  subject: z.string().trim().max(100).optional(),
-  topic: z.string().trim().max(160).optional(),
+  explanation: z.string().trim().max(2000).nullable().optional(),
+  subject: z.string().trim().max(100).nullable().optional(),
+  topic: z.string().trim().max(160).nullable().optional(),
   difficulty: z.enum(["easy", "medium", "hard"]).default("medium"),
   documentId: z.string().uuid().optional(),
   pageNumber: z.number().int().positive().optional(),
@@ -189,6 +192,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ flashcard: created }, { status: 201 });
   } catch (error) {
     console.error("Create flashcards error:", error);
+    if (isRateLimitError(error)) {
+      return NextResponse.json(
+        { error: "Free AI rate limit reached. Please wait a moment and try again." },
+        { status: 429 }
+      );
+    }
     const message = error instanceof Error ? error.message : "Failed to create flashcards";
     return NextResponse.json({ error: message }, { status: 500 });
   }

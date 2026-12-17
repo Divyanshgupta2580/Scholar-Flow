@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { createConversation, getConversationById, saveMessages, getMessagesByConversationId } from "@/lib/db/queries";
-import { getDocumentById, getDocumentChunksByDocumentId } from "@/lib/db/queries";
+import { createConversation, getConversationById, saveMessages, getMessagesByConversationId, getDocumentById } from "@/lib/db/queries";
 import { generateRAGResponse, retrieveRelevantChunks, buildRAGContext } from "@/lib/ai/rag";
+import { isRateLimitError } from "@/lib/ai/providers";
 import { createUIMessageStream, createUIMessageStreamResponse } from "ai";
 import { z } from "zod";
+
+export const maxDuration = 60;
 
 const chatSchema = z.object({
   message: z.string().min(1).max(4000),
@@ -30,6 +32,18 @@ export async function POST(request: Request) {
     }
 
     const { message, conversationId, documentId } = validation.data;
+
+    let documentTitle = "";
+    if (documentId) {
+      const requestedDoc = await getDocumentById(documentId);
+      if (!requestedDoc) {
+        return NextResponse.json({ error: "Document not found" }, { status: 404 });
+      }
+      if (requestedDoc.userId !== session.userId) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+      documentTitle = requestedDoc.title;
+    }
 
     let conversation;
     let messages: Array<{ role: "user" | "assistant" | "system"; content: string }> = [];
@@ -63,21 +77,11 @@ export async function POST(request: Request) {
       },
     ]);
 
-    let documentTitle = "";
-    if (documentId || conversation.documentId) {
-      const doc = await getDocumentById(documentId ?? conversation.documentId!);
-      if (doc) {
+    if (!documentTitle && conversation.documentId) {
+      const doc = await getDocumentById(conversation.documentId);
+      if (doc && doc.userId === session.userId) {
         documentTitle = doc.title;
       }
-    }
-
-    let chunks: Array<{ content: string; pageNumber?: number }> = [];
-    if (documentId || conversation.documentId) {
-      const docChunks = await getDocumentChunksByDocumentId(documentId ?? conversation.documentId!);
-      chunks = docChunks.map((c) => ({
-        content: c.content,
-        pageNumber: c.pageNumber ?? undefined,
-      }));
     }
 
     const stream = createUIMessageStream({
@@ -111,12 +115,10 @@ ${context}
 Format your responses with clear citations like [Source 1: Document Title (Page 3)] after relevant statements.`;
 
         const result = await generateRAGResponse(
-          [
-            { role: "system", content: systemMessage },
-            ...messages.slice(-10),
-          ],
+          messages.slice(-10),
           session.userId,
-          scopedDocId
+          scopedDocId,
+          systemMessage
         );
 
         const textId = crypto.randomUUID();
@@ -167,6 +169,12 @@ Format your responses with clear citations like [Source 1: Document Title (Page 
     return createUIMessageStreamResponse({ stream });
   } catch (error) {
     console.error("Chat error:", error);
+    if (isRateLimitError(error)) {
+      return NextResponse.json(
+        { error: "Free AI rate limit reached. Please wait a moment and try again." },
+        { status: 429 }
+      );
+    }
     return NextResponse.json({ error: "Chat failed" }, { status: 500 });
   }
 }

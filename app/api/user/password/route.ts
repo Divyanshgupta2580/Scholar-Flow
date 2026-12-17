@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { verifyPassword, updateUserPassword } from "@/lib/db/queries";
 import { generateHashedPassword } from "@/lib/db/utils";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { z } from "zod";
 
 const changePasswordSchema = z.object({
@@ -14,6 +15,17 @@ export async function POST(request: Request) {
     const session = await getCurrentUser();
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const rate = checkRateLimit(`password:${session.userId}`, {
+      limit: 5,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Too many password change attempts. Please try again later." },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
+      );
     }
 
     const body = await request.json();

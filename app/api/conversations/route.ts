@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { createConversation, getConversationsByUserId } from "@/lib/db/queries";
+import { createConversation, getConversationsByUserId, getDocumentById } from "@/lib/db/queries";
 import { z } from "zod";
 
 const createConversationSchema = z.object({
@@ -39,6 +39,16 @@ export async function POST(request: Request) {
         { error: validation.error.issues[0].message },
         { status: 400 }
       );
+    }
+
+    if (validation.data.documentId) {
+      const doc = await getDocumentById(validation.data.documentId);
+      if (!doc) {
+        return NextResponse.json({ error: "Document not found" }, { status: 404 });
+      }
+      if (doc.userId !== session.userId) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
     }
 
     const conversation = await createConversation({

@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { getDocumentById, getDocumentChunksByDocumentId, createQuiz, createQuizQuestions, getQuizzesByUserId, getQuizById } from "@/lib/db/queries";
 import { generateQuizFromChunks } from "@/lib/ai/quiz-generation";
+import { isRateLimitError } from "@/lib/ai/providers";
 import { z } from "zod";
+
+export const maxDuration = 60;
 
 const createQuizSchema = z.object({
   documentId: z.string().uuid(),
@@ -95,6 +98,12 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("Create quiz error:", error);
+    if (isRateLimitError(error)) {
+      return NextResponse.json(
+        { error: "Free AI rate limit reached. Please wait a moment and try again." },
+        { status: 429 }
+      );
+    }
     return NextResponse.json({ error: "Failed to create quiz" }, { status: 500 });
   }
 }

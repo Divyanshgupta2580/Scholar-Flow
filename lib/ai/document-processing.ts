@@ -1,5 +1,5 @@
 import { extractText, getDocumentProxy } from "unpdf";
-import { getEmbeddingModel } from "./providers";
+import { EMBEDDING_PROVIDER_OPTIONS, getEmbeddingModel } from "./providers";
 import { embedMany } from "ai";
 import {
   CHUNK_OVERLAP,
@@ -123,6 +123,7 @@ export async function generateEmbeddings(
   const { embeddings } = await embedMany({
     model: embeddingModel,
     values: texts,
+    providerOptions: EMBEDDING_PROVIDER_OPTIONS,
   });
   return embeddings;
 }

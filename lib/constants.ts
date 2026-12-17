@@ -4,8 +4,8 @@ export const isProductionEnvironment = process.env.NODE_ENV === "production";
 export const DUMMY_PASSWORD = "dummy_password_for_timing_attacks";
 
 export const EMBEDDING_DIMENSIONS = 1536;
-export const EMBEDDING_MODEL = "openai/text-embedding-3-small";
-export const DEFAULT_CHAT_MODEL = "moonshotai/kimi-k2.5";
+export const EMBEDDING_MODEL = "gemini-embedding-001";
+export const DEFAULT_CHAT_MODEL = "gemini-flash-lite-latest";
 
 export const CHUNK_SIZE = 1000;
 export const CHUNK_OVERLAP = 200;

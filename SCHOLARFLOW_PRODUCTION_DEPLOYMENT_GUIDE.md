@@ -1,6 +1,14 @@
-# ScholarFlow — Production Deployment Guide
+# ScholarFlow — Zero-Cost Production Deployment Guide
 
-## 1. Environment Variables Matrix
+## 1. Free-Tier Architecture Overview
+
+- **Hosting:** Vercel Hobby (free personal-project tier, no credit card required)
+- **Database & Vector Store:** Neon PostgreSQL Free tier (`pgvector` `0.8.7`, `vector(1536)` + HNSW index)
+- **AI & Embeddings:** Direct Google Gemini API free tier via `@ai-sdk/google` (`gemini-flash-lite-latest` + `gemini-embedding-001` configured at `outputDimensionality: 1536`, no credit card required)
+
+---
+
+## 2. Environment Variables Matrix
 
 Never commit `.env.local` or paste real credentials into source control.
 
@@ -9,33 +17,22 @@ Never commit `.env.local` or paste real credentials into source control.
 | `POSTGRES_URL` | Required (Neon pooled URL with `sslmode=require`) | Required (Neon pooled URL) | Required (Neon preview branch pooled URL) | Required | Runtime Drizzle + `postgres.js` connection (`prepare: false`) |
 | `POSTGRES_URL_NON_POOLING` | Optional (Neon direct URL) | Recommended (Neon direct URL) | Optional | Optional | Direct connection used by `drizzle-kit` / `pnpm db:migrate` |
 | `AUTH_SECRET` | Required (`openssl rand -base64 32`) | Required (unique 32+ byte secret) | Required (unique secret) | Required | `HS256` JWT session signing & verification |
-| `AI_GATEWAY_API_KEY` | Required for AI features | Required | Required | Required | Vercel AI Gateway (`kimi-k2.5` & `text-embedding-3-small`) |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | Required (free Gemini key) | Required | Required | Required | Direct Google Gemini free-tier chat, summaries, quizzes, flashcards & 1536d embeddings |
 
 ---
 
-## 2. Pre-Deployment Checklist
+## 3. Free-Tier Quotas & Cost Protection
 
-1. **Neon Database & `pgvector`:**
-   - Confirm `CREATE EXTENSION IF NOT EXISTS vector;` is enabled on the target Neon database/branch.
-   - Run `pnpm db:migrate` to apply `lib/db/migrations/` (creates all 12 tables, foreign keys, and the HNSW `vector_cosine_ops` index).
-2. **Code & Build Verification:**
-   - Run `pnpm test:unit` (all unit tests pass).
-   - Run `pnpm exec tsc --noEmit` (0 TypeScript errors).
-   - Run `pnpm build` (clean Next.js 16 production build).
-   - Run `pnpm audit --prod` (verify no critical production vulnerabilities).
-3. **Security Verification:**
-   - Confirm `.env.local` is untracked (`git status` does not list `.env.local`).
-   - Confirm `AUTH_SECRET` is strong and unique per environment (production throws if `AUTH_SECRET` is missing).
-4. **Vercel Project Setup:**
-   - Import repository into Vercel (`vercel.json` specifies `framework: "nextjs"`).
-   - Configure all required environment variables in Vercel Project Settings.
-   - Deploy and run a live smoke test: Register → Upload PDF → RAG Chat → Summary → Quiz → Flashcards → Study Analytics.
+- **No credit card / no billing enabled** on Google AI Studio, Neon Free, or Vercel Hobby.
+- **Google Gemini Free Tier:** Subject to per-minute (RPM) and per-day (RPD/TPM) free-tier rate limits. When exceeded, ScholarFlow catches `429` / `RESOURCE_EXHAUSTED` and returns a clean HTTP `429` message (`"Free AI rate limit reached. Please wait a moment and try again."`) rather than crashing or triggering paid overages.
+- **Neon Free Tier:** `0.5 GB` storage, `100` CU-hours/month compute (auto-scales to zero when idle).
+- **Vercel Hobby:** Free personal Next.js hosting (`vercel.json` specifies `framework: "nextjs"`).
 
 ---
 
-## 3. Troubleshooting
+## 4. Pre-Deployment Checklist
 
-- **`POSTGRES_URL environment variable is not set`:** Ensure `.env.local` (locally) or Vercel Environment Variables (hosted) define `POSTGRES_URL`.
-- **`extension "vector" is not available` or vector type errors:** Run `CREATE EXTENSION IF NOT EXISTS vector;` on the target Neon database before `pnpm db:migrate`.
-- **AI Chat / Embeddings / Flashcards / Summaries fail with 401/500:** Verify `AI_GATEWAY_API_KEY` is set and has active quota in Vercel AI Gateway.
-- **500 on `/login` or `/register` in production:** Verify `AUTH_SECRET` is set (production intentionally refuses to sign JWTs without `AUTH_SECRET`).
+1. Confirm `CREATE EXTENSION IF NOT EXISTS vector;` is enabled on Neon and run `pnpm db:migrate`.
+2. Run `pnpm test:unit`, `pnpm exec tsc --noEmit`, `pnpm build`, and `pnpm audit --prod`.
+3. Confirm `.env.local` is untracked (`git check-ignore -v .env.local`).
+4. Import the GitHub repository into Vercel Hobby, add the 3 required environment variables (`POSTGRES_URL`, `AUTH_SECRET`, `GOOGLE_GENERATIVE_AI_API_KEY`), and deploy.
