@@ -8,8 +8,10 @@ import {
   desc,
   eq,
   getTableColumns,
+  ilike,
   isNotNull,
   lt,
+  or,
   sql,
 } from "drizzle-orm";
 import { getDb } from "./utils";
@@ -283,6 +285,49 @@ export async function searchSimilarChunks(
     return chunks;
   } catch (error) {
     console.error("Error searching similar chunks:", error);
+    return [];
+  }
+}
+
+export async function searchChunksByKeywords(
+  keywords: string[],
+  embedding: number[],
+  userId: string,
+  options: { limit?: number; minSimilarity?: number; documentId?: string } = {}
+): Promise<Array<DocumentChunk & { similarity: number; documentTitle: string }>> {
+  if (keywords.length === 0) return [];
+  const db = getDb();
+  const { limit = 4, minSimilarity = 0.52, documentId } = options;
+
+  try {
+    const distance = cosineDistance(documentChunk.embedding, embedding);
+    const keywordFilters = keywords.map((kw) => ilike(documentChunk.content, `%${kw}%`));
+    const conditions = [
+      eq(document.userId, userId),
+      isNotNull(documentChunk.embedding),
+      lt(distance, 1 - minSimilarity),
+      or(...keywordFilters),
+    ];
+
+    if (documentId) {
+      conditions.push(eq(documentChunk.documentId, documentId));
+    }
+
+    const chunks = await db
+      .select({
+        ...getTableColumns(documentChunk),
+        documentTitle: document.title,
+        similarity: sql<number>`1 - (${distance})`,
+      })
+      .from(documentChunk)
+      .innerJoin(document, eq(documentChunk.documentId, document.id))
+      .where(and(...conditions))
+      .orderBy(distance)
+      .limit(limit);
+
+    return chunks;
+  } catch (error) {
+    console.error("Error searching chunks by keywords:", error);
     return [];
   }
 }

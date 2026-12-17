@@ -1,48 +1,90 @@
-import { stepCountIs, streamText, tool, embed } from "ai";
+import { stepCountIs, streamText, tool, embed, embedMany } from "ai";
 import {
   EMBEDDING_PROVIDER_OPTIONS,
   getLanguageModel,
   getEmbeddingModel,
 } from "./providers";
-import { searchSimilarChunks } from "@/lib/db/queries";
+import {
+  decomposeRetrievalQueries,
+  extractQueryKeywords,
+  mergeRetrievedChunks,
+  type RetrievedChunk,
+} from "./rag-helpers";
+import { searchChunksByKeywords, searchSimilarChunks } from "@/lib/db/queries";
 import { SIMILARITY_THRESHOLD, MAX_CHUNKS_PER_QUERY } from "@/lib/constants";
 import { z } from "zod";
 
-export interface RetrievedChunk {
-  content: string;
-  documentId: string;
-  documentTitle: string;
-  pageNumber?: number;
-  chunkId: string;
-  similarity: number;
-}
+export { decomposeRetrievalQueries, mergeRetrievedChunks, type RetrievedChunk };
 
 export async function retrieveRelevantChunks(
   query: string,
   userId: string,
   documentId?: string
 ): Promise<RetrievedChunk[]> {
+  const queries = decomposeRetrievalQueries(query);
+  if (queries.length === 0) return [];
+
   const embeddingModel = getEmbeddingModel();
-  const { embedding } = await embed({
-    model: embeddingModel,
-    value: query,
-    providerOptions: EMBEDDING_PROVIDER_OPTIONS,
-  });
+  let embeddings: number[][];
 
-  const chunks = await searchSimilarChunks(embedding, userId, {
-    limit: MAX_CHUNKS_PER_QUERY,
-    threshold: SIMILARITY_THRESHOLD,
-    documentId,
-  });
+  if (queries.length === 1) {
+    const { embedding } = await embed({
+      model: embeddingModel,
+      value: queries[0],
+      providerOptions: EMBEDDING_PROVIDER_OPTIONS,
+    });
+    embeddings = [embedding];
+  } else {
+    const result = await embedMany({
+      model: embeddingModel,
+      values: queries,
+      providerOptions: EMBEDDING_PROVIDER_OPTIONS,
+    });
+    embeddings = result.embeddings;
+  }
 
-  return chunks.map((chunk) => ({
-    content: chunk.content,
-    documentId: chunk.documentId,
-    documentTitle: chunk.documentTitle || "",
-    pageNumber: chunk.pageNumber ?? undefined,
-    chunkId: chunk.id,
-    similarity: chunk.similarity,
-  }));
+  const perQueryResults = await Promise.all(
+    embeddings.map(async (embedding, idx) => {
+      const vectorChunks = await searchSimilarChunks(embedding, userId, {
+        limit: MAX_CHUNKS_PER_QUERY,
+        threshold: SIMILARITY_THRESHOLD,
+        documentId,
+      });
+
+      const mappedVector = vectorChunks.map((chunk) => ({
+        content: chunk.content,
+        documentId: chunk.documentId,
+        documentTitle: chunk.documentTitle || "",
+        pageNumber: chunk.pageNumber ?? undefined,
+        chunkId: chunk.id,
+        similarity: chunk.similarity,
+      }));
+
+      // Hybrid lexical+vector fallback when a focused sub-query yields no vector hits above 0.7
+      if (mappedVector.length === 0) {
+        const keywords = extractQueryKeywords(queries[idx]);
+        if (keywords.length > 0) {
+          const lexicalChunks = await searchChunksByKeywords(keywords, embedding, userId, {
+            limit: 4,
+            minSimilarity: 0.52,
+            documentId,
+          });
+          return lexicalChunks.map((chunk) => ({
+            content: chunk.content,
+            documentId: chunk.documentId,
+            documentTitle: chunk.documentTitle || "",
+            pageNumber: chunk.pageNumber ?? undefined,
+            chunkId: chunk.id,
+            similarity: chunk.similarity,
+          }));
+        }
+      }
+
+      return mappedVector;
+    })
+  );
+
+  return mergeRetrievedChunks(perQueryResults, MAX_CHUNKS_PER_QUERY);
 }
 
 export function buildRAGContext(chunks: RetrievedChunk[]): string {
@@ -58,7 +100,7 @@ export function buildRAGContext(chunks: RetrievedChunk[]): string {
     .join("\n\n---\n\n");
 }
 
-export const searchKnowledgeBase = (userId: string) =>
+export const searchKnowledgeBase = (userId: string, documentId?: string) =>
   tool({
     description:
       "Search the user's uploaded documents for relevant information to answer questions. Use this when the user asks about content from their documents.",
@@ -66,7 +108,7 @@ export const searchKnowledgeBase = (userId: string) =>
       query: z.string().describe("The search query to find relevant document chunks"),
     }),
     execute: async ({ query }) => {
-      const chunks = await retrieveRelevantChunks(query, userId);
+      const chunks = await retrieveRelevantChunks(query, userId, documentId);
       return {
         chunks: chunks.map((c) => ({
           content: c.content,
@@ -112,7 +154,7 @@ Format your responses with clear citations like [Source 1: Document Title (Page 
     model,
     messages: chatMessages,
     tools: {
-      searchKnowledgeBase: searchKnowledgeBase(userId),
+      searchKnowledgeBase: searchKnowledgeBase(userId, documentId),
     },
     system: systemOverride ?? defaultSystem,
     stopWhen: stepCountIs(5),

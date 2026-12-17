@@ -1,7 +1,16 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { createDocument, createDocumentChunks, updateDocument } from "@/lib/db/queries";
-import { processDocumentForRAG, validateFile } from "@/lib/ai/document-processing";
+import {
+  createDocument,
+  createDocumentChunks,
+  deleteDocument,
+  updateDocument,
+} from "@/lib/db/queries";
+import {
+  InvalidPdfError,
+  processDocumentForRAG,
+  validateFile,
+} from "@/lib/ai/document-processing";
 import { isRateLimitError } from "@/lib/ai/providers";
 
 export const maxDuration = 60;
@@ -51,9 +60,13 @@ export async function POST(request: Request) {
       documentId: document.id,
     }));
 
-    await createDocumentChunks(chunksWithDocId);
-
-    await updateDocument(document.id, { processingStatus: "completed" });
+    try {
+      await createDocumentChunks(chunksWithDocId);
+      await updateDocument(document.id, { processingStatus: "completed" });
+    } catch (persistError) {
+      await deleteDocument(document.id, session.userId).catch(() => {});
+      throw persistError;
+    }
 
     return NextResponse.json({
       document: {
@@ -69,6 +82,9 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("Document upload error:", error);
+    if (error instanceof InvalidPdfError) {
+      return NextResponse.json({ error: error.message }, { status: 422 });
+    }
     if (isRateLimitError(error)) {
       return NextResponse.json(
         { error: "Free AI rate limit reached. Please wait a moment and try again." },

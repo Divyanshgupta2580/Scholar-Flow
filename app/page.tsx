@@ -84,16 +84,16 @@ export default async function HomePage() {
           >
             <ScholarFlowLogo variant="sidebar" showTagline={false} />
           </Link>
-          <nav className="flex items-center gap-3">
+          <nav className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Link
               href="/login"
-              className="sf-pressable px-4 py-2 rounded-lg text-sm font-medium text-[#AAB5D1] hover:text-[#F8FAFF] hover:bg-[#17234A] transition-colors"
+              className="sf-pressable whitespace-nowrap px-3 sm:px-4 py-2 rounded-lg text-sm font-medium text-[#AAB5D1] hover:text-[#F8FAFF] hover:bg-[#17234A] transition-colors"
             >
               Sign in
             </Link>
             <Link
               href="/register"
-              className="px-4 py-2 rounded-lg text-sm font-medium text-[#F8FAFF] sf-gradient-brand-hover"
+              className="whitespace-nowrap px-3 sm:px-4 py-2 rounded-lg text-sm font-medium text-[#F8FAFF] sf-gradient-brand-hover"
             >
               Get Started
             </Link>
@@ -104,8 +104,8 @@ export default async function HomePage() {
       {/* Hero with interactive Three.js 3D Knowledge Constellation */}
       <main className="relative z-10 flex-1">
         <section className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-12 pb-16 sm:pt-20 sm:pb-24">
-          <div className="grid lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-7 text-center lg:text-left">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-7 min-w-0 text-center lg:text-left">
               <AnimatedContent delay={0} distance={10}>
                 <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#101A3D]/90 border border-[#247BFF]/30 text-xs font-medium mb-6 shadow-[0_0_24px_-8px_rgba(22,139,255,0.45)]">
                   <Sparkles className="w-3.5 h-3.5 text-[#168BFF]" />
@@ -177,7 +177,7 @@ export default async function HomePage() {
             </div>
 
             {/* 3D Interactive Three.js Constellation Showcase */}
-            <div className="lg:col-span-5 flex justify-center">
+            <div className="lg:col-span-5 min-w-0 flex justify-center">
               <TiltedCard maxTilt={5} className="w-full max-w-[420px]">
                 <div className="relative aspect-square w-full rounded-3xl bg-[#0B1233]/85 border border-[rgba(148,163,184,0.2)] shadow-[0_24px_60px_-20px_rgba(22,139,255,0.35)] overflow-hidden">
                   <div

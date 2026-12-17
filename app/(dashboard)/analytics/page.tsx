@@ -333,8 +333,8 @@ export default function AnalyticsPage() {
           </div>
 
           {/* Subject Performance & Weak Topics */}
-          <div className="grid gap-6 lg:grid-cols-2">
-            <div className="sf-card overflow-hidden">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div className="sf-card overflow-hidden min-w-0">
               <div className="p-5 border-b border-[rgba(148,163,184,0.16)]">
                 <h2 className="text-base font-semibold text-[#F8FAFF] flex items-center gap-2">
                   <BookOpen className="w-4 h-4 text-[#168BFF]" />
@@ -382,7 +382,7 @@ export default function AnalyticsPage() {
             </div>
 
             {/* Weak Topics */}
-            <div className="sf-card overflow-hidden">
+            <div className="sf-card overflow-hidden min-w-0">
               <div className="p-5 border-b border-[rgba(148,163,184,0.16)]">
                 <h2 className="text-base font-semibold text-[#F8FAFF] flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 text-amber-400" />

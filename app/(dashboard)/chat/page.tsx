@@ -22,6 +22,7 @@ import {
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
 import { ScholarFlowMark } from "@/components/brand/scholarflow-logo";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 
 interface Conversation {
   id: string;
@@ -444,12 +445,15 @@ export default function ChatPage() {
                 onClick={() => {
                   setSelectedConversationId(null);
                   setMessages([]);
-                  router.replace("/chat");
+                  const nextUrl = selectedDocumentId
+                    ? `/chat?documentId=${selectedDocumentId}`
+                    : "/chat";
+                  router.replace(nextUrl, { scroll: false });
                 }}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#17234A] text-[#F8FAFF] border border-[rgba(148,163,184,0.16)] hover:border-[#247BFF]/45 transition-colors"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium bg-[#17234A] text-[#F8FAFF] border border-[rgba(148,163,184,0.16)] hover:border-[#247BFF]/45 transition-colors"
               >
                 <Plus className="w-3.5 h-3.5 text-[#168BFF]" />
-                New Chat
+                <span className="hidden sm:inline">New Chat</span>
               </button>
               <button
                 type="button"
@@ -520,15 +524,19 @@ export default function ChatPage() {
                       )}
                     </div>
 
-                    <div className={`max-w-[82%] sm:max-w-[74%] ${isUser ? "text-right" : ""}`}>
+                    <div className={`max-w-[82%] sm:max-w-[74%] min-w-0 ${isUser ? "text-right" : ""}`}>
                       <div
-                        className={`inline-block text-left px-4 py-3 rounded-2xl text-sm leading-relaxed ${
+                        className={`inline-block max-w-full text-left px-4 py-3 rounded-2xl text-sm leading-relaxed ${
                           isUser
                             ? "sf-gradient-brand text-[#F8FAFF] rounded-tr-xs"
                             : "bg-[#101A3D] border border-[rgba(148,163,184,0.16)] text-[#F8FAFF] rounded-tl-xs"
                         }`}
                       >
-                        <div className="whitespace-pre-wrap break-words">{text}</div>
+                        {isUser ? (
+                          <div className="whitespace-pre-wrap break-words">{text}</div>
+                        ) : (
+                          <MarkdownContent content={text} />
+                        )}
 
                         {sources.length > 0 && (
                           <div className="mt-3 pt-3 border-t border-[rgba(148,163,184,0.16)]">

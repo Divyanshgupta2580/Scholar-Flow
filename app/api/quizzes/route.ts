@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { getDocumentById, getDocumentChunksByDocumentId, createQuiz, createQuizQuestions, getQuizzesByUserId, getQuizById } from "@/lib/db/queries";
+import {
+  getDocumentById,
+  getDocumentChunksByDocumentId,
+  createQuiz,
+  createQuizQuestions,
+  getQuizzesByUserId,
+  getQuizAttemptsByUserId,
+} from "@/lib/db/queries";
 import { generateQuizFromChunks } from "@/lib/ai/quiz-generation";
 import { isRateLimitError } from "@/lib/ai/providers";
 import { z } from "zod";
@@ -20,9 +27,69 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const quizzes = await getQuizzesByUserId(session.userId);
+    const [quizzes, attempts] = await Promise.all([
+      getQuizzesByUserId(session.userId),
+      getQuizAttemptsByUserId(session.userId),
+    ]);
 
-    return NextResponse.json({ quizzes });
+    const quizQuestionCountMap = new Map(
+      quizzes.map((q) => [q.id, q.questionCount])
+    );
+
+    const attemptsByQuiz = new Map<
+      string,
+      Array<{
+        id: string;
+        score: number | null;
+        totalQuestions: number;
+        percentage: number;
+        completedAt: Date | null;
+      }>
+    >();
+
+    for (const attempt of attempts) {
+      if (!attempt.quizId) continue;
+      const totalQuestions =
+        quizQuestionCountMap.get(attempt.quizId) ??
+        (Array.isArray(attempt.answers) ? attempt.answers.length : 0);
+      const pct =
+        totalQuestions > 0 && attempt.score !== null
+          ? Math.round((attempt.score / totalQuestions) * 100)
+          : 0;
+      const list = attemptsByQuiz.get(attempt.quizId) ?? [];
+      list.push({
+        id: attempt.id,
+        score: attempt.score,
+        totalQuestions,
+        percentage: pct,
+        completedAt: attempt.completedAt,
+      });
+      attemptsByQuiz.set(attempt.quizId, list);
+    }
+
+    const enrichedQuizzes = quizzes.map((quiz) => {
+      const quizAttempts = (attemptsByQuiz.get(quiz.id) ?? []).sort((a, b) => {
+        const ta = a.completedAt ? new Date(a.completedAt).getTime() : 0;
+        const tb = b.completedAt ? new Date(b.completedAt).getTime() : 0;
+        return tb - ta;
+      });
+      const bestPercentage =
+        quizAttempts.length > 0
+          ? Math.max(...quizAttempts.map((a) => a.percentage))
+          : null;
+      const latestPercentage =
+        quizAttempts.length > 0 ? quizAttempts[0].percentage : null;
+
+      return {
+        ...quiz,
+        attemptCount: quizAttempts.length,
+        bestPercentage,
+        latestPercentage,
+        attempts: quizAttempts.slice(0, 5),
+      };
+    });
+
+    return NextResponse.json({ quizzes: enrichedQuizzes });
   } catch (error) {
     console.error("Get quizzes error:", error);
     return NextResponse.json({ error: "Failed to fetch quizzes" }, { status: 500 });

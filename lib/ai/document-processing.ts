@@ -10,6 +10,15 @@ import {
 } from "@/lib/constants";
 import type { DocumentChunk } from "@/lib/db/schema";
 
+export class InvalidPdfError extends Error {
+  constructor(
+    message = "Invalid or corrupted PDF file. Please upload a valid, uncorrupted PDF."
+  ) {
+    super(message);
+    this.name = "InvalidPdfError";
+  }
+}
+
 export interface ExtractedPage {
   pageNumber: number;
   text: string;
@@ -45,33 +54,42 @@ export async function validateFile(file: File): Promise<{ valid: boolean; error?
 }
 
 export async function extractTextFromPDF(file: File): Promise<ProcessedDocument> {
-  const arrayBuffer = await file.arrayBuffer();
-  const pdf = await getDocumentProxy(new Uint8Array(arrayBuffer));
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    const pdf = await getDocumentProxy(new Uint8Array(arrayBuffer));
 
-  const pages: ExtractedPage[] = [];
-  const totalPages = pdf.numPages;
+    const pages: ExtractedPage[] = [];
+    const totalPages = pdf.numPages;
 
-  for (let i = 1; i <= totalPages; i++) {
-    const page = await pdf.getPage(i);
-    const textContent = await page.getTextContent();
-    const text = textContent.items
-      .map((item: unknown) => (item as { str?: string }).str ?? "")
-      .join(" ");
+    for (let i = 1; i <= totalPages; i++) {
+      const page = await pdf.getPage(i);
+      const textContent = await page.getTextContent();
+      const text = textContent.items
+        .map((item: unknown) => (item as { str?: string }).str ?? "")
+        .join(" ");
 
-    pages.push({
-      pageNumber: i,
-      text: text.trim(),
-    });
+      pages.push({
+        pageNumber: i,
+        text: text.trim(),
+      });
+    }
+
+    const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+
+    return {
+      pages,
+      totalPages,
+      fileName: safeFileName,
+      fileSize: file.size,
+    };
+  } catch (error) {
+    if (error instanceof InvalidPdfError) {
+      throw error;
+    }
+    throw new InvalidPdfError(
+      "Malformed or unreadable PDF file. Please upload a valid, uncorrupted PDF."
+    );
   }
-
-  const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-
-  return {
-    pages,
-    totalPages,
-    fileName: safeFileName,
-    fileSize: file.size,
-  };
 }
 
 export function chunkText(

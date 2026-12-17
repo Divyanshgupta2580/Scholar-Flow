@@ -28,6 +28,14 @@ interface Document {
   processingStatus: string;
 }
 
+interface QuizAttemptSummary {
+  id: string;
+  score: number | null;
+  totalQuestions: number;
+  percentage: number;
+  completedAt: string | null;
+}
+
 interface Quiz {
   id: string;
   title: string;
@@ -36,6 +44,10 @@ interface Quiz {
   documentId: string;
   documentTitle: string;
   createdAt: string;
+  attemptCount?: number;
+  bestPercentage?: number | null;
+  latestPercentage?: number | null;
+  attempts?: QuizAttemptSummary[];
 }
 
 interface QuizQuestion {
@@ -743,6 +755,8 @@ export default function QuizzesPage() {
           <div className="divide-y divide-[rgba(148,163,184,0.12)]">
             {filteredQuizzes.map((quiz) => {
               const diffInfo = getDifficultyInfo(quiz.difficulty);
+              const attemptCount = quiz.attemptCount ?? 0;
+              const recentAttempts = quiz.attempts ?? [];
               return (
                 <div
                   key={quiz.id}
@@ -759,11 +773,44 @@ export default function QuizzesPage() {
                         {quiz.questionCount} questions
                       </span>
                       <span className="text-xs text-[#7785A8]">• {quiz.documentTitle}</span>
+                      {attemptCount > 0 && quiz.bestPercentage !== null && quiz.bestPercentage !== undefined && (
+                        <span
+                          className={`px-2 py-0.5 text-xs font-medium rounded-full ${
+                            quiz.bestPercentage >= 70
+                              ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/25"
+                              : "bg-amber-500/15 text-amber-300 border border-amber-500/25"
+                          }`}
+                        >
+                          Best: {quiz.bestPercentage}% • {attemptCount}{" "}
+                          {attemptCount === 1 ? "attempt" : "attempts"}
+                        </span>
+                      )}
                     </div>
                     <h3 className="font-medium text-[#F8FAFF] truncate">{quiz.title}</h3>
                     <p className="text-xs text-[#7785A8] mt-1">
                       {formatDistanceToNow(new Date(quiz.createdAt), { addSuffix: true })}
                     </p>
+                    {recentAttempts.length > 0 && (
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span className="text-[11px] text-[#7785A8]">Recent attempts:</span>
+                        {recentAttempts.slice(0, 3).map((att) => (
+                          <span
+                            key={att.id}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#0B1233] border border-[rgba(148,163,184,0.16)] text-[11px] text-[#CBD5E1]"
+                          >
+                            {att.score ?? 0}/{att.totalQuestions} ({att.percentage}%)
+                            {att.completedAt && (
+                              <span className="text-[#7785A8]">
+                                •{" "}
+                                {formatDistanceToNow(new Date(att.completedAt), {
+                                  addSuffix: true,
+                                })}
+                              </span>
+                            )}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
                     <button

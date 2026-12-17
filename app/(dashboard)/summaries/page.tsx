@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 
 interface Document {
   id: string;
@@ -249,9 +250,10 @@ export default function SummariesPage() {
               Generated {formatDistanceToNow(new Date(viewingSummary.createdAt), { addSuffix: true })}
             </p>
           </header>
-          <div className="whitespace-pre-wrap text-sm sm:text-base text-[#AAB5D1] leading-relaxed">
-            {viewingSummary.content}
-          </div>
+          <MarkdownContent
+            content={viewingSummary.content}
+            className="text-sm sm:text-base text-[#AAB5D1] leading-relaxed"
+          />
         </article>
       </div>
     );

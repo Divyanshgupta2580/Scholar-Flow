@@ -135,7 +135,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
+    <div className="max-w-3xl mx-auto space-y-6 min-w-0">
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold text-[#F8FAFF] tracking-tight">
           Settings
@@ -145,13 +145,13 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      <div className="sf-card overflow-hidden">
+      <div className="sf-card overflow-hidden min-w-0">
         <div className="border-b border-[rgba(148,163,184,0.16)] bg-[#0B1233]/50">
-          <nav className="flex overflow-x-auto" aria-label="Settings tabs">
+          <nav className="flex flex-wrap sm:flex-nowrap overflow-x-auto" aria-label="Settings tabs">
             <button
               type="button"
               onClick={() => setActiveTab("profile")}
-              className={`px-6 py-4 border-b-2 font-medium text-sm transition-colors whitespace-nowrap flex items-center gap-2 ${
+              className={`px-4 sm:px-6 py-3 sm:py-4 border-b-2 font-medium text-sm transition-colors whitespace-nowrap flex items-center gap-2 ${
                 activeTab === "profile"
                   ? "border-[#247BFF] text-[#F8FAFF] bg-[#101A3D]"
                   : "border-transparent text-[#AAB5D1] hover:text-[#F8FAFF]"
@@ -163,7 +163,7 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={() => setActiveTab("security")}
-              className={`px-6 py-4 border-b-2 font-medium text-sm transition-colors whitespace-nowrap flex items-center gap-2 ${
+              className={`px-4 sm:px-6 py-3 sm:py-4 border-b-2 font-medium text-sm transition-colors whitespace-nowrap flex items-center gap-2 ${
                 activeTab === "security"
                   ? "border-[#247BFF] text-[#F8FAFF] bg-[#101A3D]"
                   : "border-transparent text-[#AAB5D1] hover:text-[#F8FAFF]"
@@ -175,7 +175,7 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={() => setActiveTab("danger")}
-              className={`px-6 py-4 border-b-2 font-medium text-sm transition-colors whitespace-nowrap flex items-center gap-2 ${
+              className={`px-4 sm:px-6 py-3 sm:py-4 border-b-2 font-medium text-sm transition-colors whitespace-nowrap flex items-center gap-2 ${
                 activeTab === "danger"
                   ? "border-red-500 text-red-300 bg-[#101A3D]"
                   : "border-transparent text-[#AAB5D1] hover:text-red-300"
