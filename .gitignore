@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js build artifacts
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env*.local
+.env.production
+.env.development
+!.env.example
+
+# Vercel & deployment
+.vercel/
+
+# Testing & coverage
+coverage/
+playwright-report/
+test-results/
+
+# OS & editor files
+.DS_Store
+*.log
